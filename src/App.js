@@ -99,6 +99,13 @@ export default function App() {
   const totalSecs = SESSION_OPTS[sessionIdx].mins * 60;
 
   const [clock, setClock] = useState("");
+
+  const pushNotif = useCallback((title, msg, type = "focus") => {
+    const id = uid();
+    setNotifs(n => [...n, { id, title, msg, type }]);
+    setTimeout(() => setNotifs(n => n.filter(x => x.id !== id)), 5000);
+  }, []);
+
   useEffect(() => {
     const t = setInterval(() => setClock(new Date().toLocaleTimeString("es", { hour:"2-digit", minute:"2-digit", second:"2-digit" })), 1000);
     return () => clearInterval(t);
@@ -136,7 +143,7 @@ export default function App() {
       clearInterval(timerRef.current);
     }
     return () => clearInterval(timerRef.current);
-  }, [timerRunning, sessionIdx]);
+  }, [timerRunning, sessionIdx, setStats, pushNotif]);
 
   // Alarm check
   useEffect(() => {
@@ -152,13 +159,7 @@ export default function App() {
       });
     }, 30000);
     return () => clearInterval(alarmRef.current);
-  }, [alarms]);
-
-  const pushNotif = useCallback((title, msg, type = "focus") => {
-    const id = uid();
-    setNotifs(n => [...n, { id, title, msg, type }]);
-    setTimeout(() => setNotifs(n => n.filter(x => x.id !== id)), 5000);
-  }, []);
+  }, [alarms, pushNotif]);
 
   // Timer controls
   const toggleTimer = () => {
