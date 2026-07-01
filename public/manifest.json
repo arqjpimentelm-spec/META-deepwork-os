@@ -1,0 +1,26 @@
+{
+  "short_name": "DeepWork OS",
+  "name": "Deep Work OS — Productividad Musk",
+  "description": "Agente de trabajo profundo con matriz Eisenhower, roles y timer",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#08090B",
+  "background_color": "#08090B",
+  "categories": ["productivity", "utilities"],
+  "lang": "es"
+}
