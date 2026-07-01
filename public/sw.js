@@ -1,15 +1,17 @@
-const CACHE_NAME = 'deepwork-os-v4';
+const CACHE_NAME = 'deepwork-os-v5';
 const urlsToCache = [
   '/',
   '/index.html',
-  '/static/js/main.chunk.js',
-  '/static/js/bundle.js',
-  '/manifest.json'
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.all(urlsToCache.map(url => cache.add(url).catch(() => null)))
+    )
   );
   self.skipWaiting();
 });

@@ -93,6 +93,7 @@ export default function App() {
   const [showAlarmForm, setShowAlarmForm] = useState(false);
   const [moveCtx,       setMoveCtx]      = useState(null);
   const [installable,   setInstallable]  = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
 
   const timerRef  = useRef(null);
   const alarmRef  = useRef(null);
@@ -117,8 +118,20 @@ export default function App() {
   useEffect(() => {
     const handler = () => setInstallable(true);
     window.addEventListener("pwa-installable", handler);
+    if (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone) {
+      setInstallable(false);
+    }
     return () => window.removeEventListener("pwa-installable", handler);
   }, []);
+
+  const installApp = () => {
+    if (installable && window.triggerInstall) {
+      window.triggerInstall();
+      setInstallable(false);
+      return;
+    }
+    setShowInstallHelp(true);
+  };
 
   // Timer
   useEffect(() => {
@@ -301,11 +314,9 @@ export default function App() {
         <div style={S.headerRight}>
           <div className="status-dot" style={S.statusDot} />
           <div style={S.clock}>{clock}</div>
-          {installable && (
-            <button style={{ ...S.btnPrimary, ...S.btnSm, fontSize: 11 }} onClick={() => window.triggerInstall?.()}>
-              📲 Instalar App
-            </button>
-          )}
+          <button style={{ ...S.btnPrimary, ...S.btnSm, fontSize: 11 }} onClick={installApp}>
+            📲 Instalar
+          </button>
           <button style={{ ...S.btnGhost, ...S.btnSm }} onClick={() => {
             if ("Notification" in window) Notification.requestPermission().then(p =>
               pushNotif(p === "granted" ? "🔔 Alertas activadas" : "⚠️ Sin permisos",
@@ -435,6 +446,7 @@ export default function App() {
         {/* ─── CONFIG ─── */}
         {tab === "config" && (
           <ConfigPanel stats={stats} installable={installable}
+            onInstall={installApp}
             onClearTasks={() => { setTasks({ urgent:[], important:[], delegate:[], eliminate:[] }); pushNotif("🗑 Tareas borradas","Matriz limpiada.","alarm"); }}
             onClearBrain={() => { setBrainstorm([]); pushNotif("🗑 Ideas borradas","Lluvia limpiada.","alarm"); }}
             onResetStats={() => { setStats({ sessions:0, done:0, minutes:0 }); pushNotif("↺ Stats reseteadas","Estadísticas en cero.","focus"); }}
@@ -463,6 +475,10 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {showInstallHelp && (
+        <InstallHelpModal installable={installable} onInstall={installApp} onClose={() => setShowInstallHelp(false)} />
       )}
     </div>
   );
@@ -794,20 +810,20 @@ function QuotePanel({ quote, onNew }) {
 }
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
-function ConfigPanel({ stats, installable, onClearTasks, onClearBrain, onResetStats }) {
+function ConfigPanel({ stats, installable, onInstall, onClearTasks, onClearBrain, onResetStats }) {
   return (
     <div style={{ marginTop: 12, maxWidth: 500 }}>
       <div style={S.panelTitle}>Configuración y datos</div>
 
-      {installable && (
-        <div style={{ ...S.panel, marginBottom: 12, borderColor: "rgba(0,212,255,.3)" }}>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>📲 Instalar como App</div>
-          <div style={{ fontSize: 12, color: "#5A6072", marginBottom: 10 }}>Instala Deep Work OS en tu Android o PC directamente desde el navegador.</div>
-          <button style={{ ...S.btnPrimary, width: "100%", justifyContent: "center" }} onClick={() => window.triggerInstall?.()}>
-            Instalar en este dispositivo
-          </button>
+      <div style={{ ...S.panel, marginBottom: 12, borderColor: "rgba(0,212,255,.3)" }}>
+        <div style={{ fontWeight: 600, marginBottom: 6 }}>📲 Instalar como App</div>
+        <div style={{ fontSize: 12, color: "#5A6072", marginBottom: 10 }}>
+          Instala Deep Work OS en Android desde Chrome con el botón automático o desde el menú del navegador.
         </div>
-      )}
+        <button style={{ ...S.btnPrimary, width: "100%", justifyContent: "center" }} onClick={onInstall}>
+          {installable ? "Instalar en este dispositivo" : "Ver instrucciones de instalación"}
+        </button>
+      </div>
 
       <div style={S.panel}>
         <div style={{ fontWeight: 600, marginBottom: 12 }}>📊 Estadísticas actuales</div>
@@ -831,6 +847,34 @@ function ConfigPanel({ stats, installable, onClearTasks, onClearBrain, onResetSt
         <div style={{ fontWeight: 600, marginBottom: 8 }}>🔗 Compartir la app</div>
         <div style={{ fontSize: 12, color: "#5A6072", lineHeight: 1.7 }}>
           Para compartir Deep Work OS con tu equipo, publica el proyecto en Netlify y comparte la URL. Todos pueden acceder desde cualquier navegador o instalarla como app en sus dispositivos.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InstallHelpModal({ installable, onInstall, onClose }) {
+  return (
+    <div style={S.backdrop} onClick={onClose}>
+      <div style={S.modal} onClick={e => e.stopPropagation()}>
+        <div style={S.modalTitle}>Instalar Deep Work OS</div>
+        <div style={{ fontSize: 12, color: "#5A6072", lineHeight: 1.7 }}>
+          En Android no se descarga un APK. Se instala como app web desde Chrome:
+        </div>
+        <ol style={{ margin: "12px 0", paddingLeft: 20, fontSize: 12, color: "#E8ECF2", lineHeight: 1.8 }}>
+          <li>Abre esta página en Chrome para Android.</li>
+          <li>Toca el menú de tres puntos.</li>
+          <li>Elige “Instalar app” o “Agregar a la pantalla principal”.</li>
+          <li>Confirma y abre Deep Work OS desde el icono nuevo.</li>
+        </ol>
+        <div style={{ fontSize: 11, color: "#5A6072", lineHeight: 1.6, marginBottom: 14 }}>
+          Si Chrome muestra el aviso automático, usa el botón de instalación. Si no aparece, usa el menú del navegador.
+        </div>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          <button style={{ ...S.btnGhost, ...S.btnSm }} onClick={onClose}>Cerrar</button>
+          {installable && (
+            <button style={{ ...S.btnPrimary, ...S.btnSm }} onClick={onInstall}>Instalar ahora</button>
+          )}
         </div>
       </div>
     </div>
